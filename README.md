@@ -1,74 +1,75 @@
-## Análisis de ADN para descubrir mutantes
-El ejercicio consiste en analizar un ADN enviado al endpoint "/mutant" y verificar si pertenece a un mutante. El ADN será pasado como un arreglo de tipo String[], que contendrá únicamente los caracteres "A", "C", "T", y "G", las cuales representa cada base nitrogenada del ADN. Se considera que un ADN es de mutante si se detectan más de una secuencia de cuatro caracteres consecutivos en dirección vertical, horizontal o diagonal.
+# Mutant DNA Detector — REST API (Backend)
 
-![image](https://github.com/user-attachments/assets/12ddcc6c-0965-48ae-97e3-ef7299a85c58)
+RESTful API built with **Java 17** and **Spring Boot** that analyzes DNA sequences sent to the `/mutant` endpoint to determine whether they belong to a mutant.
 
-Puedes realizar las pruebas mediante un enlace de render obteniéndolo [aquí](https://parcial-backend-api-mutantes-fernanda.onrender.com/), y enviando peticiones con Postman.
+- **Interactive Frontend Client:** [mutantes-front](https://github.com/FMSane/mutantes-front)
+- **Live Backend Service:** [https://parcial-backend-api-mutantes-fernanda.onrender.com](https://parcial-backend-api-mutantes-fernanda.onrender.com/)
 
-La arquitectura actual utiliza un modelo cliente-servidor. El cliente interactúa con el servidor a través de endpoints, adjuntando un cuerpo a la solicitud cuando es necesario. Esta solución podría escalarse mediante el uso de Redis para almacenar en caché las solicitudes, lo que incrementaría la capacidad del servidor. Al almacenar en memoria los datos en un formato de clave-valor, Redis permite que las solicitudes recurrentes se sirvan rápidamente, mejorando así la velocidad de acceso.
+## Problem Overview
 
-## Ejecución del proyecto
-1. Clonar el repositorio.
-```sh
-git clone https://github.com/FMSane/Parcial-BackEnd-API-Mutantes---Fernanda-Mu-oz---3k9.git
-cd parcial-desarrollo-mercadolibre
-```
-2. Contruir el proyecto. Para armar el proyecto, instalar las dependencias requeridas:
-```sh
-./gradlew build
-```
-3. Correr el proyecto
+The DNA sequence is received as a `String[]` array representing an $N \times N$ matrix containing only the nitrogenous bases `"A"`, `"C"`, `"T"`, and `"G"`. A DNA sample is classified as **mutant** if **more than one sequence of four consecutive identical characters** is detected horizontally, vertically, or diagonally.
 
-## Endpoints 
-### POST `/mutant`
-Este endpoint recibe en el cuerpo de la petición un ADN y devuelve si es mutante o no. El formato de la petición debe seguir el siguiente esquema:
+![DNA Matrix Example](https://github.com/user-attachments/assets/12ddcc6c-0965-48ae-97e3-ef7299a85c58)
 
-```json
-{
-    "dna": [
-        "ATGCGA",
-        "AATAAA",
-        "TCATGT",
-        "ATCAAT",
-        "CCATCA",
-        "TCTCTT"
-    ]
-}
+## Architecture
 
-```
-Ejemplo de una petición que devuelve "true", lo que significa que el ADN corresponde al de un mutante:
+The system follows a client-server architecture where clients interact with the API via JSON payloads over HTTP. Analyzed DNA sequences are persisted in a relational database to avoid duplicate checks and compute aggregated statistics. To scale horizontally under high read traffic, **Redis** can be introduced as an in-memory key-value cache to serve repeated DNA queries with minimal latency.
 
-```json
-{
-    "dna": [
+## Running the Project Locally
+
+1. **Clone the repository:**
+   ```bash
+   git clone [https://github.com/FMSane/Parcial-BackEnd-API-Mutantes---Fernanda-Mu-oz---3k9.git](https://github.com/FMSane/Parcial-BackEnd-API-Mutantes---Fernanda-Mu-oz---3k9.git)
+   cd Parcial-BackEnd-API-Mutantes---Fernanda-Mu-oz---3k9
+
+2. **Build the project and run tests:**
+    ```bash
+    ./gradlew build
+
+3. **Start the Spring Boot server:**
+    ```bash
+    ./gradlew bootRun
+
+## API Endpoints
+`POST /mutant`
+Analyzes a DNA matrix and returns whether it belongs to a mutant.
+Request Body:
+    ```JSON
+    {
         "ATGCGA",
         "ATGTCA",
         "TCTAGA",
         "ATCTAA",
         "CCATTA",
         "TCTCTT"
-    ]
-}
-```
+      ]
+    }
+    ```
 
-Las posibles respuestas se listan a continuación:
-```json
-//Es mutante - 200 OK
-true
-//No es mutante - 403 Forbidden
-{
-  "error":"Not a mutant"
-}
+Responses:
+- `200 OK` — Mutant DNA detected:
+    ```JSON
+    true
 
-//Formato inválido - 403 Forbidden
-{
-  "error":"invalid dna format"
-}
-```
+- `403 Forbidden` — Human DNA (not a mutant):
+    ```JSON
+    {
+      "error": "Not a mutant"
+    }
+    
+- `403 Forbidden` — Malformed matrix or invalid characters:
+    ```JSON
+    {
+      "error": "invalid dna format"
+    }
+    
+`GET /stats`
+Returns consolidated verification statistics from the database and calculates the mutant-to-human ratio (`count_mutant_dna / count_human_dna`, defaulting to `count_mutant_dna` when human count is `0`).
 
-### GET `/stats`
-Este endpoint recopila las estadísticas de los análisis de ADN almacenados en la base de datos y calcula el cociente (ratio) de mutantes sobre humanos. Si la cantidad de humanos es 0, el ratio será igual a la cantidad de mutantes.
-
-$$
-ratio = \frac{cantMutantes}{cantHumanos}
-$$
+- Response (200 OK):
+    ```JSON
+    {
+      "count_mutant_dna": 40,
+      "count_human_dna": 100,
+      "ratio": 0.4
+    }

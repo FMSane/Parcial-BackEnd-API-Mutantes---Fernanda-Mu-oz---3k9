@@ -7,7 +7,7 @@ COPY . .
 RUN chmod +x ./gradlew
 RUN ./gradlew bootJar --no-daemon
 
-FROM openjdk:17-alpine
+FROM eclipse-temurin:17-jre-alpine
 EXPOSE 9000
 COPY --from=build ./build/libs/*.jar ./app.jar
 
